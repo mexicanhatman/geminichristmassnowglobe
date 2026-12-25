@@ -9,9 +9,13 @@
     const statusCount = document.getElementById('status-count');
     const themeBtn = document.getElementById('btn-theme');
     const themeLabel = document.getElementById('theme-label');
+    const audioControl = document.getElementById('audio-control');
     const audioBtn = document.getElementById('btn-audio');
     const audioLabel = document.getElementById('audio-label');
     const audioIcon = document.getElementById('audio-icon');
+    const volumeSlider = document.getElementById('volume-slider');
+    const snapshotBtn = document.getElementById('btn-snapshot');
+    const snapshotFlash = document.getElementById('snapshot-flash');
     const wishBtn = document.getElementById('btn-wish');
     const zenBtn = document.getElementById('btn-zen');
     const zenRestoreBtn = document.getElementById('btn-zen-restore');
@@ -56,12 +60,35 @@
       }
     }
 
+    audio.onNote = () => sim.emitNoteMote();
+
     function updateAudioUI(enabled) {
       if (!audioBtn) return;
       audioBtn.classList.toggle('is-on', enabled);
       audioBtn.setAttribute('aria-pressed', String(enabled));
+      if (audioControl) audioControl.classList.toggle('is-audio-on', enabled);
       if (audioLabel) audioLabel.textContent = enabled ? 'Music On' : 'Music Off';
       if (audioIcon) audioIcon.textContent = enabled ? '♫' : '♪';
+    }
+
+    function capturePostcard() {
+      audio.unlockIfNeeded();
+      renderer.render(0.016);
+      if (snapshotFlash) {
+        snapshotFlash.classList.remove('is-flashing');
+        void snapshotFlash.offsetWidth;
+        snapshotFlash.classList.add('is-flashing');
+      }
+      audio.playShutterChime();
+      try {
+        const dataUrl = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.download = 'solstice-zerog-xmas-2026.png';
+        a.href = dataUrl;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } catch (_) {}
     }
 
     audio.onStateChange = (enabled) => updateAudioUI(enabled);
@@ -161,6 +188,16 @@
         const enabled = audio.toggleMusic();
         updateAudioUI(enabled);
       });
+    }
+
+    if (volumeSlider) {
+      volumeSlider.addEventListener('input', () => {
+        audio.setVolume(Number(volumeSlider.value) / 100);
+      });
+    }
+
+    if (snapshotBtn) {
+      snapshotBtn.addEventListener('click', capturePostcard);
     }
 
     if (wishBtn) {
@@ -292,7 +329,11 @@
       } else if (inside) {
         if (sim.pointer.well) {
           canvas.style.cursor = 'grabbing';
-        } else if (renderer.hitTestCabin(g.x, g.y) || renderer.hitTestLamppost(g.x, g.y)) {
+        } else if (
+          renderer.hitTestCabin(g.x, g.y) ||
+          renderer.hitTestLamppost(g.x, g.y) ||
+          renderer.hitTestSnowman(g.x, g.y)
+        ) {
           canvas.style.cursor = 'pointer';
         } else {
           canvas.style.cursor = 'crosshair';
@@ -374,6 +415,9 @@
           } else if (renderer.hitTestLamppost(g.x, g.y)) {
             sim.cycleLamp();
             audio.playLamppostChime();
+          } else if (renderer.hitTestSnowman(g.x, g.y)) {
+            sim.boopSnowman();
+            audio.playSnowmanGiggle();
           } else {
             sim.spawnOrnament(g.x, g.y);
             audio.playSpawnChime(g.y, g.x);
@@ -423,6 +467,13 @@
         updateAudioUI(enabled);
       } else if (k === 't') {
         cycleTheme();
+      } else if (k === 'p') {
+        capturePostcard();
+      } else if (k === 'c') {
+        audio.unlockIfNeeded();
+        if (sim.summonSleigh()) {
+          audio.playSleighBells();
+        }
       } else if (k === 'h') {
         toggleZen();
       } else if (k === '?' || (e.shiftKey && k === '/')) {

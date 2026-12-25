@@ -99,6 +99,19 @@
       this.lampMode = 0; // 0: warm amber, 1: solstice rose, 2: aurora cyan
       this.windKeyAngle = 0;
       this.windKeyVel = 0;
+      this.snowmanBounce = 0;
+      this.snowmanBounceV = 0;
+
+      // Distant Santa's sleigh flyby across upper aurora sky
+      this.sleigh = {
+        active: false,
+        progress: 0,
+        duration: 9.5,
+        dir: 1,
+        y: 0.16,
+        trail: []
+      };
+      this.nextSleighTimer = 38 + Math.random() * 20;
 
       // Cursor wake & levitation gravity well (normalized globe coords)
       this.pointer = {
@@ -117,6 +130,7 @@
       this.ripples = [];
       this.launchingWishes = [];
       this.wishes = [];
+      this.noteMotes = [];
 
       this.maxOrnaments = 48;
       this.smokeTimer = 0;
@@ -414,6 +428,54 @@
       this.treeSwayV += 0.3;
     }
 
+    boopSnowman() {
+      this.snowmanBounceV = 2.6;
+      this.treeSwayV += (Math.random() < 0.5 ? -1 : 1) * 0.4;
+      const sy = getGroundY(-0.16) - 0.10;
+      for (let i = 0; i < 10; i++) {
+        const a = Math.random() * Math.PI * 2;
+        this.sparks.push({
+          x: -0.16 + (Math.random() - 0.5) * 0.04,
+          y: sy,
+          vx: Math.cos(a) * (0.1 + Math.random() * 0.16),
+          vy: -0.18 - Math.random() * 0.22,
+          life: 1.0,
+          decay: 1.2 + Math.random() * 0.5,
+          size: 0.008 + Math.random() * 0.007,
+          color: i % 3 === 0 ? '#ffe5a3' : '#f2fbff'
+        });
+      }
+    }
+
+    emitNoteMote() {
+      if (this.noteMotes.length > 14) this.noteMotes.shift();
+      const glyphs = ['♪', '♫', '✦'];
+      this.noteMotes.push({
+        x: (Math.random() - 0.5) * 14,
+        y: (Math.random() - 0.5) * 8,
+        vx: 10 + Math.random() * 14,
+        vy: -34 - Math.random() * 20,
+        life: 1.0,
+        decay: 0.38 + Math.random() * 0.16,
+        glyph: glyphs[Math.floor(Math.random() * glyphs.length)],
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    summonSleigh() {
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      this.sleigh = {
+        active: true,
+        progress: 0,
+        duration: 9.5,
+        dir,
+        y: 0.13 + Math.random() * 0.08,
+        trail: []
+      };
+      this.nextSleighTimer = 46 + Math.random() * 22;
+      return true;
+    }
+
     pickWishCoordinates() {
       // Distribute stars harmoniously across left/right upper sky bands away from the top HUD
       for (let attempt = 0; attempt < 24; attempt++) {
@@ -544,6 +606,17 @@
       this.windKeyAngle += this.windKeyVel * dt;
       this.windKeyVel *= Math.pow(0.28, dt);
 
+      // Snowman cheerful hop spring
+      if (this.snowmanBounce > 0 || Math.abs(this.snowmanBounceV) > 0.001) {
+        this.snowmanBounceV += (-65 * this.snowmanBounce - 7.2 * this.snowmanBounceV) * dt;
+        this.snowmanBounce += this.snowmanBounceV * dt;
+        if (this.snowmanBounce < 0) {
+          this.snowmanBounce = 0;
+          this.snowmanBounceV = Math.abs(this.snowmanBounceV) * 0.32;
+          if (this.snowmanBounceV < 0.08) this.snowmanBounceV = 0;
+        }
+      }
+
       // Hearth glow decays smoothly
       this.hearthBoost = Math.max(0, this.hearthBoost - dt * 0.35);
 
@@ -569,6 +642,8 @@
       this.stepSparks(dt);
       this.stepRipples(dt);
       this.stepWishes(dt);
+      this.stepNoteMotes(dt);
+      this.stepSleigh(dt);
 
       // Decay pointer velocity so stopped pointer doesn't keep blowing
       this.pointer.vx *= Math.pow(0.08, dt);
@@ -890,6 +965,37 @@
           safeWriteWishes(this.wishes);
           this.launchingWishes.splice(i, 1);
           if (this.onWishArrived) this.onWishArrived(lw.wish);
+        }
+      }
+    }
+
+    stepNoteMotes(dt) {
+      for (let i = this.noteMotes.length - 1; i >= 0; i--) {
+        const n = this.noteMotes[i];
+        n.phase += dt * 3.1;
+        n.life -= n.decay * dt;
+        if (n.life <= 0) {
+          this.noteMotes.splice(i, 1);
+          continue;
+        }
+        n.x += (n.vx + Math.sin(n.phase) * 14) * dt;
+        n.y += n.vy * dt;
+      }
+    }
+
+    stepSleigh(dt) {
+      if (this.sleigh.active) {
+        this.sleigh.progress += dt / this.sleigh.duration;
+        if (this.sleigh.progress >= 1) {
+          this.sleigh.active = false;
+          this.sleigh.progress = 0;
+          this.sleigh.trail = [];
+          this.nextSleighTimer = 46 + Math.random() * 22;
+        }
+      } else {
+        this.nextSleighTimer -= dt;
+        if (this.nextSleighTimer <= 0) {
+          this.summonSleigh();
         }
       }
     }

@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>SOLSTICE // ZERO-G — Antigravity Xmas 2026</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='36%25' cy='30%25' r='68%25'%3E%3Cstop offset='0%25' stop-color='%2323507a'/%3E%3Cstop offset='100%25' stop-color='%23071224'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='30' r='24' fill='url(%23g)' stroke='%23d8f0ff' stroke-opacity='0.65' stroke-width='2'/%3E%3Cpath d='M32 15 L34.8 25.2 L45 28 L34.8 30.8 L32 41 L29.2 30.8 L19 28 L29.2 25.2 Z' fill='%23ffe6a6'/%3E%3Cpath d='M18 52 L46 52 L50 58 L14 58 Z' fill='%235a3822' stroke='%23e7c27a' stroke-width='1.5'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -31,14 +32,33 @@
         <span id="theme-label" class="btn-label">Aurora</span>
       </button>
 
-      <button id="btn-audio" class="pill-btn" type="button" aria-pressed="false" title="Toggle music box & sound (M)">
-        <span class="pill-icon" id="audio-icon" aria-hidden="true">♪</span>
-        <span id="audio-label" class="btn-label">Music Off</span>
-      </button>
+      <div id="audio-control" class="audio-control">
+        <button id="btn-audio" class="pill-btn" type="button" aria-pressed="false" title="Toggle music box & sound (M)">
+          <span class="pill-icon" id="audio-icon" aria-hidden="true">♪</span>
+          <span id="audio-label" class="btn-label">Music Off</span>
+        </button>
+        <input
+          id="volume-slider"
+          class="volume-slider"
+          type="range"
+          min="0"
+          max="100"
+          value="92"
+          aria-label="Music volume"
+          title="Music volume"
+        />
+      </div>
 
       <button id="btn-wish" class="pill-btn pill-accent" type="button" title="Make a Wish (W)">
         <span class="pill-icon" aria-hidden="true">✧</span>
         <span class="btn-label">Make a Wish</span>
+      </button>
+
+      <button id="btn-snapshot" class="icon-btn" type="button" aria-label="Save Postcard PNG (P)" title="Save Postcard PNG (P)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 8h3l2-2h6l2 2h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z" />
+          <circle cx="12" cy="14" r="3.5" />
+        </svg>
       </button>
 
       <button id="btn-zen" class="icon-btn" type="button" aria-label="Toggle Zen Mode (H)" title="Zen Mode (H)">
@@ -87,6 +107,8 @@
       Click inside to spawn ornaments · Hold to levitate · Tap the cabin, lamppost, or brass key · Hover sky stars
     </p>
   </footer>
+
+  <div id="snapshot-flash" class="snapshot-flash" aria-hidden="true"></div>
 
   <!-- Hover tooltip for constellation wish stars -->
   <div id="wish-tooltip" class="wish-tooltip" role="tooltip" hidden>
@@ -150,6 +172,7 @@
             <li><strong>Hold &amp; drag</strong> to open a luminous zero-G levitation beam; release to fling into orbit.</li>
             <li><strong>Click the cabin</strong> to stoke the hearth with warm embers and a cozy chord.</li>
             <li><strong>Click the lamppost</strong> to shift its winter lantern glow between amber, rose, and starlight.</li>
+            <li><strong>Click the snowman</strong> for a joyful hop, snowburst, and celesta giggle.</li>
             <li><strong>Click the brass key</strong> on the right flank of the base to wind the music box.</li>
             <li><strong>Double-click the base</strong> (or press <code>S</code>) to shake up a fresh blizzard.</li>
           </ul>
@@ -164,6 +187,8 @@
             <li><kbd>W</kbd><span>Open Make a Wish</span></li>
             <li><kbd>M</kbd><span>Toggle music box &amp; audio</span></li>
             <li><kbd>T</kbd><span>Cycle sky palette</span></li>
+            <li><kbd>P</kbd><span>Save postcard PNG</span></li>
+            <li><kbd>C</kbd><span>Summon Santa's sleigh</span></li>
             <li><kbd>H</kbd><span>Zen Mode (hide HUD)</span></li>
             <li><kbd>Esc</kbd><span>Close dialog</span></li>
           </ul>

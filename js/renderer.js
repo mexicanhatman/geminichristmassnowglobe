@@ -259,6 +259,10 @@
       return Math.hypot(nx - (-0.29), ny - 0.30) < 0.12;
     }
 
+    hitTestSnowman(nx, ny) {
+      return Math.hypot(nx - (-0.16), ny - (ns.getGroundY(-0.16) - 0.065)) < 0.085;
+    }
+
     hitTestWindKey(px, py) {
       const { keyX, keyY, keyR } = this.layout;
       return Math.hypot(px - keyX, py - keyY) <= keyR * 1.35;
@@ -315,7 +319,9 @@
       this.drawSky(ctx, theme, t);
       this.drawAurora(ctx, theme, t);
       this.drawBackgroundStars(ctx, theme, t);
+      this.drawCrescentMoon(ctx, theme, t);
       this.drawShootingStar(ctx);
+      this.drawSleigh(ctx, t);
       this.drawWishConstellations(ctx, theme, t);
       this.drawAmbientHalo(ctx, theme);
       this.drawRoomMotes(ctx, t);
@@ -341,6 +347,9 @@
 
       // In-flight wish lanterns soaring from inside globe to sky constellation
       this.drawLaunchingWishes(ctx, t);
+
+      // Golden musical notes drifting upward from the brass wind-up key
+      this.drawNoteMotes(ctx);
 
       ctx.restore();
     }
@@ -668,20 +677,30 @@
       ctx.textBaseline = 'middle';
       ctx.fillText('ANTIGRAVITY · XMAS 2026', cx, py + ph * 0.52);
 
-      // Glowing gravity-mode jewel above the plate
+      // Glowing gravity-mode jewel cleanly below the engraved brass plate
       const jColor = MODE_JEWEL_COLORS[this.sim.mode] || '#6ce8ff';
       const jx = cx;
-      const jy = baseTop + baseH * 0.27;
-      const jr = Math.max(3.5, r * 0.026);
+      const jy = baseTop + baseH * 0.72;
+      const jr = Math.max(3.8, r * 0.025);
       const jPulse = 0.8 + 0.2 * Math.sin(t * 3.0);
-      const jGlow = ctx.createRadialGradient(jx, jy, 0, jx, jy, jr * 4.2);
+
+      // Inset dark-brass bezel ring
+      ctx.fillStyle = '#33200f';
+      ctx.beginPath();
+      ctx.arc(jx, jy, jr * 1.48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#d4a34f';
+      ctx.lineWidth = Math.max(1.2, r * 0.008);
+      ctx.stroke();
+
+      const jGlow = ctx.createRadialGradient(jx, jy, 0, jx, jy, jr * 4.4);
       jGlow.addColorStop(0, jColor);
       jGlow.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.save();
-      ctx.globalAlpha = 0.55 * jPulse;
+      ctx.globalAlpha = 0.58 * jPulse;
       ctx.fillStyle = jGlow;
       ctx.beginPath();
-      ctx.arc(jx, jy, jr * 4.2, 0, Math.PI * 2);
+      ctx.arc(jx, jy, jr * 4.4, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -690,7 +709,7 @@
       ctx.arc(jx, jy, jr, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.globalAlpha = 0.75;
+      ctx.globalAlpha = 0.78;
       ctx.beginPath();
       ctx.arc(jx - jr * 0.3, jy - jr * 0.3, jr * 0.36, 0, Math.PI * 2);
       ctx.fill();
@@ -756,9 +775,10 @@
       // Chimney smoke wisps
       this.drawSmoke(ctx, r);
 
-      // Cozy A-frame winter cabin & lamppost
+      // Cozy A-frame winter cabin, lamppost & miniature snowman
       this.drawCabin(ctx, r, t);
       this.drawLamppost(ctx, r, t);
+      this.drawSnowman(ctx, r, t);
 
       // Curved snow-draped foreground hill
       this.drawForegroundSnow(ctx, theme, r);
@@ -1434,6 +1454,262 @@
         ctx.fill();
         ctx.restore();
       }
+    }
+
+    drawCrescentMoon(ctx, theme, t) {
+      const mx = this.width * 0.87;
+      const my = this.height * 0.16;
+      const mr = Math.max(18, Math.min(30, this.width * 0.022));
+      const pulse = 0.94 + 0.06 * Math.sin(t * 0.8);
+
+      ctx.save();
+      // Soft atmospheric lunar halo
+      const halo = ctx.createRadialGradient(mx, my, mr * 0.3, mx, my, mr * 4.4 * pulse);
+      halo.addColorStop(0, theme.starTint === '#ffe8d4' ? 'rgba(255, 226, 192, 0.24)' : 'rgba(218, 240, 255, 0.22)');
+      halo.addColorStop(0.5, 'rgba(180, 212, 242, 0.06)');
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(mx, my, mr * 4.4 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Flawless transparent backlit crescent using an offscreen cutout canvas
+      const cSize = Math.ceil(mr * 3);
+      if (!this._moonCanvas || this._moonCanvas.width !== cSize) {
+        const mc = document.createElement('canvas');
+        mc.width = cSize;
+        mc.height = cSize;
+        this._moonCanvas = mc;
+      }
+      const mc = this._moonCanvas;
+      const mctx = mc.getContext('2d');
+      mctx.clearRect(0, 0, cSize, cSize);
+      const mid = cSize * 0.5;
+      mctx.globalCompositeOperation = 'source-over';
+      mctx.fillStyle = theme.starTint === '#ffe8d4' ? '#fff0da' : '#f4f8ff';
+      mctx.beginPath();
+      mctx.arc(mid, mid, mr, 0, Math.PI * 2);
+      mctx.fill();
+      mctx.globalCompositeOperation = 'destination-out';
+      mctx.beginPath();
+      mctx.arc(mid - mr * 0.38, mid - mr * 0.18, mr * 0.88, 0, Math.PI * 2);
+      mctx.fill();
+      mctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(mc, mx - mid, my - mid);
+      ctx.restore();
+    }
+
+    drawSleigh(ctx, t) {
+      const sl = this.sim.sleigh;
+      if (!sl || !sl.active) return;
+
+      const u = Math.max(0, Math.min(1, sl.progress));
+      const pad = 110;
+      const x = sl.dir > 0
+        ? -pad + u * (this.width + pad * 2)
+        : this.width + pad - u * (this.width + pad * 2);
+      const y = sl.y * this.height + Math.sin(u * Math.PI * 2.2) * 18;
+
+      sl.trail.push({ x, y });
+      if (sl.trail.length > 34) sl.trail.shift();
+
+      ctx.save();
+      // Shimmering golden stardust ribbon trail
+      for (let i = 1; i < sl.trail.length; i++) {
+        const frac = i / sl.trail.length;
+        ctx.strokeStyle = `rgba(255, 224, 152, ${frac * 0.42})`;
+        ctx.lineWidth = 0.8 + frac * 2.2;
+        ctx.beginPath();
+        ctx.moveTo(sl.trail[i - 1].x, sl.trail[i - 1].y);
+        ctx.lineTo(sl.trail[i].x, sl.trail[i].y);
+        ctx.stroke();
+      }
+
+      ctx.translate(x, y);
+      if (sl.dir < 0) ctx.scale(-1, 1);
+
+      // Reins connecting sleigh to reindeer
+      ctx.strokeStyle = 'rgba(255, 226, 158, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(8, -2);
+      ctx.lineTo(54, -5);
+      ctx.stroke();
+
+      // Silhouette color with subtle warm rim
+      ctx.fillStyle = '#ffe9b8';
+      ctx.strokeStyle = '#ffe9b8';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+
+      // Sleigh runners & body
+      ctx.beginPath();
+      ctx.moveTo(-18, 6);
+      ctx.lineTo(8, 6);
+      ctx.quadraticCurveTo(14, 6, 15, 1);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-14, 3);
+      ctx.lineTo(-14, -4);
+      ctx.lineTo(-6, -4);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(8, 0);
+      ctx.quadraticCurveTo(11, -3, 12, -5);
+      ctx.lineTo(10, 3);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tiny Santa hat silhouette
+      ctx.beginPath();
+      ctx.arc(-6, -7, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3 leaping reindeer silhouettes
+      for (let i = 0; i < 3; i++) {
+        const rx = 24 + i * 16;
+        const bob = Math.sin(t * 7.2 + i * 1.4) * 2.4;
+        ctx.save();
+        ctx.translate(rx, bob - 2);
+        // Body
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 5.2, 2.3, -0.18, 0, Math.PI * 2);
+        ctx.fill();
+        // Neck & head
+        ctx.beginPath();
+        ctx.moveTo(3, -1);
+        ctx.lineTo(6.2, -5);
+        ctx.lineTo(8.4, -4.4);
+        ctx.stroke();
+        // Leaping legs
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-3, 2);
+        ctx.lineTo(-5.5, 5.2);
+        ctx.moveTo(3, 1.5);
+        ctx.lineTo(6, 4.5);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Tiny Rudolph glowing nose on lead reindeer
+      const noseY = Math.sin(t * 7.2 + 2 * 1.4) * 2.4 - 6.3;
+      const nGlow = ctx.createRadialGradient(64.5, noseY, 0, 64.5, noseY, 6);
+      nGlow.addColorStop(0, 'rgba(255, 110, 100, 0.95)');
+      nGlow.addColorStop(1, 'rgba(255, 80, 80, 0)');
+      ctx.fillStyle = nGlow;
+      ctx.beginPath();
+      ctx.arc(64.5, noseY, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    drawSnowman(ctx, r, t) {
+      const sx = -0.16 * r;
+      const groundY = ns.getGroundY(-0.16) * r + r * 0.015;
+      const hop = this.sim.snowmanBounce * r * 0.095;
+      const s = r * 0.036;
+      const flutter = Math.sin(t * 3.8) * 0.22 + this.sim.treeSway * 0.35;
+
+      ctx.save();
+      ctx.translate(sx, groundY - hop);
+
+      // Soft contact shadow on snow
+      ctx.fillStyle = 'rgba(40, 72, 108, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, hop + s * 0.1, s * 1.15 * Math.max(0.5, 1 - this.sim.snowmanBounce * 0.5), s * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Twig arms
+      ctx.strokeStyle = '#5c3b21';
+      ctx.lineWidth = Math.max(1.2, s * 0.14);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.65, -s * 1.75);
+      ctx.lineTo(-s * 1.45, -s * 2.35);
+      ctx.moveTo(s * 0.65, -s * 1.75);
+      ctx.lineTo(s * 1.45, -s * 2.25);
+      ctx.stroke();
+
+      // 3 stacked softly-shaded snowballs
+      const balls = [
+        { y: -s * 0.72, rad: s * 0.96 },
+        { y: -s * 1.78, rad: s * 0.72 },
+        { y: -s * 2.68, rad: s * 0.52 }
+      ];
+      for (const b of balls) {
+        const g = ctx.createRadialGradient(-b.rad * 0.3, b.y - b.rad * 0.3, b.rad * 0.1, 0, b.y, b.rad);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.7, '#e2f0fc');
+        g.addColorStop(1, '#9ab8d4');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, b.y, b.rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Coal buttons
+      ctx.fillStyle = '#1b2029';
+      ctx.beginPath();
+      ctx.arc(0, -s * 1.62, s * 0.09, 0, Math.PI * 2);
+      ctx.arc(0, -s * 1.94, s * 0.09, 0, Math.PI * 2);
+      ctx.arc(0, -s * 0.85, s * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crimson scarf & fluttering tail
+      ctx.strokeStyle = '#cf3b3e';
+      ctx.lineWidth = Math.max(2.2, s * 0.28);
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.48, -s * 2.26);
+      ctx.quadraticCurveTo(0, -s * 2.12, s * 0.48, -s * 2.26);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(s * 0.3, -s * 2.24);
+      ctx.quadraticCurveTo(s * 0.75 + flutter * s * 0.4, -s * 2.02, s * 0.92 + flutter * s * 0.9, -s * 1.65);
+      ctx.stroke();
+
+      // Eyes & carrot nose
+      ctx.fillStyle = '#141820';
+      ctx.beginPath();
+      ctx.arc(-s * 0.17, -s * 2.77, s * 0.075, 0, Math.PI * 2);
+      ctx.arc(s * 0.17, -s * 2.77, s * 0.075, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f2822e';
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 2.66);
+      ctx.lineTo(s * 0.56, -s * 2.58);
+      ctx.lineTo(0, -s * 2.52);
+      ctx.closePath();
+      ctx.fill();
+
+      // Miniature black top hat with gold band
+      ctx.fillStyle = '#1b1d24';
+      ctx.fillRect(-s * 0.58, -s * 3.16, s * 1.16, s * 0.14);
+      ctx.fillRect(-s * 0.36, -s * 3.72, s * 0.72, s * 0.58);
+      ctx.fillStyle = '#e7c27a';
+      ctx.fillRect(-s * 0.36, -s * 3.28, s * 0.72, s * 0.12);
+
+      ctx.restore();
+    }
+
+    drawNoteMotes(ctx) {
+      const notes = this.sim.noteMotes;
+      if (!notes || notes.length === 0) return;
+
+      const { keyX, keyY } = this.layout;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const n of notes) {
+        const size = n.glyph === '✦' ? 12 : 16;
+        ctx.font = `600 ${size}px Georgia, serif`;
+        ctx.fillStyle = `rgba(255, 228, 158, ${Math.max(0, n.life * 0.9)})`;
+        ctx.fillText(n.glyph, keyX + n.x, keyY - 10 + n.y);
+      }
+      ctx.restore();
     }
   }
 

@@ -61,6 +61,13 @@
       [N.B4, N.G3], null, [N.D5, null], null, [N.Fs5, N.B3], null,
       [N.E5, N.A3], null, [N.A4, null], null, [N.Cs5, N.E3], null,
       [N.D5, N.D3], null, [N.A4, null], null, [N.Fs4, N.A3], null
+    ],
+    // Phrase E: Star of Midnight
+    [
+      [N.A5, N.D3], null, [N.Gs4 * 2, null], null, [N.Fs5, N.Fs3], null,
+      [N.E5, N.B3], null, [N.D5, null], null, [N.B4, N.G3], null,
+      [N.A4, N.A3], null, [N.Fs5, null], null, [N.E5, N.E3], null,
+      [N.D5, N.D3], null, [null, null], null, [N.A4, N.A3], null
     ]
   ];
 
@@ -85,7 +92,21 @@
       this.windEnergy = 1.0;
       this.lastClinkTime = 0;
       this.lastSpawnTime = 0;
+      this.volume = 0.92;
       this.onStateChange = null;
+      this.onNote = null;
+    }
+
+    setVolume(v) {
+      const clamped = Math.max(0, Math.min(1, Number.isFinite(v) ? v : this.volume));
+      this.volume = clamped;
+      if (this.enabled && this.ctx && this.master) {
+        const now = this.ctx.currentTime;
+        this.master.gain.cancelScheduledValues(now);
+        this.master.gain.setValueAtTime(Math.max(0.0001, this.master.gain.value), now);
+        this.master.gain.linearRampToValueAtTime(Math.max(0.0001, this.volume), now + 0.05);
+      }
+      return this.volume;
     }
 
     ensureContext() {
@@ -238,7 +259,7 @@
         const now = this.ctx.currentTime;
         this.master.gain.cancelScheduledValues(now);
         this.master.gain.setValueAtTime(Math.max(0.0001, this.master.gain.value), now);
-        this.master.gain.linearRampToValueAtTime(0.92, now + 0.08);
+        this.master.gain.linearRampToValueAtTime(Math.max(0.0001, this.volume), now + 0.08);
         if (this.ambientGain) {
           this.ambientGain.gain.cancelScheduledValues(now);
           this.ambientGain.gain.setValueAtTime(Math.max(0.0001, this.ambientGain.gain.value), now);
@@ -316,6 +337,7 @@
           const pan = Math.sin(this.stepIndex * 0.45) * 0.25;
           const vel = (this.stepIndex % 6 === 0 ? 0.44 : 0.34) * (0.88 + Math.random() * 0.22);
           this.playCelestaNote(melody, vel, 2.2, pan);
+          if (this.onNote) this.onNote({ freq: melody, pan });
           // Occasional crystalline octave sparkle on bar downbeats
           if (this.stepIndex % 12 === 0 && Math.random() < 0.55) {
             this.playCelestaNote(melody * 2, vel * 0.28, 1.5, -pan);
@@ -635,6 +657,61 @@
         this.playCelestaNote(f, 0.22 + i * 0.01, 2.8, pan, i * 0.085);
       });
       this.playWarmBass(N.D3, 0.26, 3.2, 0.05);
+    }
+
+    playSnowmanGiggle() {
+      if (!this.ctx || !this.enabled) return;
+      [N.A5, N.B5, N.D5 * 2].forEach((f, i) => {
+        this.playCelestaNote(f, 0.22 - i * 0.02, 1.4, -0.18 + i * 0.12, i * 0.065);
+      });
+    }
+
+    playSleighBells() {
+      if (!this.ctx || !this.enabled) return;
+      const startBase = this.ctx.currentTime;
+      for (let i = 0; i < 10; i++) {
+        const start = startBase + i * 0.09 + (i % 2 === 0 ? 0 : 0.015);
+        const freq = 2600 + ((i * 373) % 1800);
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+
+        const osc2 = this.ctx.createOscillator();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq * 1.498, start);
+        const g2 = this.ctx.createGain();
+        g2.gain.value = 0.28;
+
+        const env = this.ctx.createGain();
+        env.gain.setValueAtTime(0.0001, start);
+        env.gain.linearRampToValueAtTime(0.065 * (1 - i * 0.04), start + 0.004);
+        env.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+
+        osc.connect(env);
+        osc2.connect(g2);
+        g2.connect(env);
+        const out = this.connectPanned(env, -0.65 + (i / 9) * 1.3);
+
+        osc.start(start);
+        osc2.start(start);
+        osc.stop(start + 0.26);
+        osc2.stop(start + 0.26);
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            osc2.disconnect();
+            g2.disconnect();
+            env.disconnect();
+            out.disconnect();
+          } catch (_) {}
+        };
+      }
+    }
+
+    playShutterChime() {
+      if (!this.ctx || !this.enabled) return;
+      this.playCelestaNote(N.Fs5, 0.22, 1.3, 0.1, 0);
+      this.playCelestaNote(N.D5 * 2, 0.20, 1.6, -0.1, 0.06);
     }
   }
 
